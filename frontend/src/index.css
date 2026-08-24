@@ -1,0 +1,67 @@
+/* SmartMold AI - Industrial Dashboard Stylesheet */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #060D1A;
+  color: #F1F5F9;
+  overflow-x: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #060D1A; }
+::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 3px; }
+
+/* Animated gradient borders */
+@keyframes border-pulse {
+  0%, 100% { border-color: #1E293B; }
+  50% { border-color: #3B82F6; }
+}
+
+/* Status glow animations */
+@keyframes glow-green {
+  0%, 100% { box-shadow: 0 0 6px rgba(34, 197, 94, 0.4); }
+  50% { box-shadow: 0 0 18px rgba(34, 197, 94, 0.8); }
+}
+@keyframes glow-red {
+  0%, 100% { box-shadow: 0 0 6px rgba(239, 68, 68, 0.4); }
+  50% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.8); }
+}
+@keyframes glow-yellow {
+  0%, 100% { box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); }
+  50% { box-shadow: 0 0 18px rgba(245, 158, 11, 0.8); }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.status-running { animation: glow-green 2s ease-in-out infinite; }
+.status-warning { animation: glow-yellow 1.5s ease-in-out infinite; }
+.status-critical { animation: glow-red 1s ease-in-out infinite; }
+.pulse-dot { animation: pulse-dot 1.5s ease-in-out infinite; }
+
+/* Grid overlays for industrial look */
+.industrial-grid {
+  background-image:
+    linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* KPI number font */
+.kpi-value {
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+/* Chart container */
+.chart-container {
+  width: 100%;
+  position: relative;
+}

@@ -1,0 +1,10 @@
+import pandas as pd
+df = pd.read_csv("data/injection_molding.csv", sep=";")
+print("Shape:", df.shape)
+print(df.head())
+print("\nMissing values:")
+print(df.isnull().sum())
+print("\nValue counts:")
+print(df["quality"].value_counts())
+print("\nCorrelation matrix:")
+print(df.corr(numeric_only=True))
