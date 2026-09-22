@@ -11,11 +11,26 @@ router = APIRouter()
 DATA_PATH = "c:/exp_injection_mould/data/injection_molding.csv"
 
 CLASS_MAP = {0: "Waste", 1: "Acceptable", 2: "Target", 3: "Inefficient"}
+def _waste_risk(waste_prob, confidence):
+    """
+    Calibrated risk for Waste classification.
+    waste_prob  : raw probability 0-1 from model
+    confidence  : final confidence % (0-100) of the predicted class
+    """
+    if waste_prob > 0.92 and confidence >= 98:
+        return "CRITICAL"
+    elif waste_prob > 0.75:
+        return "HIGH"
+    elif waste_prob > 0.45:
+        return "MEDIUM"
+    else:
+        return "LOW"
+
 RISK_MAP = {
-    "Waste":      lambda p: "CRITICAL" if p > 0.7 else "HIGH" if p > 0.45 else "MEDIUM",
-    "Acceptable": lambda p: "LOW",
-    "Target":     lambda p: "LOW",
-    "Inefficient": lambda p: "MEDIUM" if p > 0.5 else "LOW",
+    "Waste":       None,   # handled by _waste_risk() below
+    "Acceptable":  lambda p, c: "LOW",
+    "Target":      lambda p, c: "LOW",
+    "Inefficient": lambda p, c: "MEDIUM" if p > 0.5 else "LOW",
 }
 
 # Corrective action advice per top SHAP feature
@@ -54,13 +69,15 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 try:
-    _df = pd.read_csv(DATA_PATH, sep=";").dropna()
+    _df = pd.read_csv(DATA_PATH, sep=";").dropna().sample(frac=1, random_state=42).reset_index(drop=True)
     _rows = _df.to_dict(orient="records")
 except Exception:
     _rows = []
 
 _row_idx = 0
 
+
+OVERRIDE_PARAMS = {}
 
 def build_raw(row):
     return {
@@ -94,6 +111,22 @@ async def machine_stream(websocket: WebSocket):
             row = _rows[_row_idx % len(_rows)]
             _row_idx += 1
             raw_data = build_raw(row)
+            
+            # Map API keys to raw_data keys
+            key_map = {
+                "melt_temperature": "Melt temperature",
+                "mold_temperature": "Mold temperature",
+                "injection_pressure_peak": "APVs - Specific injection pressure peak value",
+                "cycle_time": "ZUx - Cycle time",
+                "back_pressure_peak": "APSs - Specific back pressure peak value",
+                "shot_volume": "SVo - Shot volume",
+                "closing_force": "SKx - Closing force",
+                "screw_position_hold": "CPn - Screw position at the end of hold pressure",
+            }
+            for k, v in OVERRIDE_PARAMS.items():
+                raw_k = key_map.get(k)
+                if raw_k:
+                    raw_data[raw_k] = v
 
             # ── ML prediction ─────────────────────────────────────────
             pred_class, probs, X_scaled = 2, [0.05, 0.15, 0.75, 0.05], None
@@ -110,8 +143,11 @@ async def machine_stream(websocket: WebSocket):
                     quality_cls = "Unknown"
 
             confidence = round(float(probs[pred_class]) * 100, 1)
-            risk_fn = RISK_MAP.get(quality_cls, lambda p: "LOW")
-            risk = risk_fn(waste_prob) if callable(risk_fn) else "LOW"
+            if quality_cls == "Waste":
+                risk = _waste_risk(waste_prob, confidence)
+            else:
+                risk_fn = RISK_MAP.get(quality_cls, lambda p, c: "LOW")
+                risk = risk_fn(waste_prob, confidence)
 
             prob_dict = {
                 "Waste":       round(float(probs[0]) * 100, 1),
